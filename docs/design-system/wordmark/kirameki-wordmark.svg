@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 20 698 164" role="img" aria-label="Kirameki">
+  <!-- Kirameki wordmark, display cut (design-system.md, Wordmark). Colours: accent shadow, input outline, bright letters, secondary sparkles. -->
+  <defs>
+    <g id="letters" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 40 V160 M70 42 L24 104 M40 88 L76 160"/>
+      <path transform="translate(6 0)" d="M108 98 V160"/>
+      <path transform="translate(12 0)" d="M142 98 V160 M142 128 C142 104 158 94 182 95"/>
+      <path transform="translate(18 0)" d="M262 98 V160 M262 128 C262 108 249 95 231 95 C213 95 200 109 200 128 C200 147 213 161 231 161 C249 161 262 148 262 128"/>
+      <path transform="translate(24 0)" d="M292 98 V160 M292 122 C292 104 304 95 318 95 C332 95 344 104 344 122 V160 M344 122 C344 104 356 95 370 95 C384 95 396 104 396 122 V160"/>
+      <path transform="translate(30 0)" d="M428 128 H486 C486 108 472 95 456 95 C438 95 424 110 424 128 C424 148 438 161 458 161 C470 161 479 156 484 149"/>
+      <path transform="translate(36 0)" d="M516 40 V160 M562 98 L526 134 M538 122 L566 160"/>
+      <path transform="translate(42 0)" d="M598 98 V160"/>
+    </g>
+    <path id="spark" d="M0 -21 Q0 0 21 0 Q0 0 0 21 Q0 0 -21 0 Q0 0 0 -21 Z"/>
+    <g id="sparks">
+      <use href="#spark" x="114" y="52"/>
+      <use href="#spark" x="640" y="52"/>
+    </g>
+  </defs>
+  <g transform="skewX(-10) translate(26 0)">
+    <use href="#letters" stroke="#4fc8c2" stroke-width="26" transform="translate(7 7)"/>
+    <use href="#letters" stroke="#0a1222" stroke-width="34"/>
+    <use href="#letters" stroke="#f7efe0" stroke-width="24"/>
+    <use href="#sparks" fill="#e6b85c" stroke="#0a1222" stroke-width="5" paint-order="stroke"/>
+  </g>
+</svg>

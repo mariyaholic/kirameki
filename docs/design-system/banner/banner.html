@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+  Kirameki README banner, 1280 x 520 (docs/design-system.md, Banner and OSD block).
+  Put the no-text artwork next to this file as art.png, then render with a headless browser, e.g.:
+    msedge --headless=new --hide-scrollbars --virtual-time-budget=8000 --window-size=1280,520 --screenshot=banner.png file:///<path>/banner.html
+  Values here come from the Claims table; change them there first.
+-->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=block" rel="stylesheet">
+<style>
+  :root { --ground:#0f1a30; --line-strong:#566fa0; --accent:#4fc8c2; --bright:#f7efe0; --muted:#9ca6bd; }
+  body { margin:0; width:1280px; height:520px; position:relative; overflow:hidden; background:var(--ground) url(art.png); }
+  .head { position:absolute; left:584px; top:108px; }
+  .osd { font-family:DotGothic16, "MS Gothic", monospace; white-space:pre; letter-spacing:.04em; }
+  .channel { font-size:26px; line-height:34px; }
+  .meters { font-size:22px; line-height:32px; margin-top:14px; white-space:normal;
+            display:grid; grid-template-columns:auto auto auto; grid-auto-rows:32px; column-gap:12px; align-items:center; justify-content:start; }
+  .meters .all { grid-column:1 / -1; }
+  .wordmark { display:block; height:118px; margin:10px 0 0 -8px; }
+  .a { color:var(--accent); text-shadow:0 0 6px rgba(79,200,194,.55); }
+  .b { color:var(--bright); text-shadow:0 0 6px rgba(247,239,224,.4); }
+  .m { color:var(--muted); }
+  .cells { display:flex; gap:3px; }
+  .cells i { width:11px; height:17px; box-sizing:border-box; border:2px solid var(--line-strong); }
+  .cells i.on { background:var(--bright); border-color:var(--bright); box-shadow:0 0 6px rgba(247,239,224,.4); }
+  .cells.dim i.on { background:var(--line-strong); border-color:var(--line-strong); box-shadow:none; }
+</style></head><body>
+<div class="head">
+  <div class="osd channel"><span class="a">CH 01</span>  <span class="b">YOUTUBE ▶ MPV</span></div>
+  <img class="wordmark" src="../wordmark/kirameki-wordmark.svg" alt="Kirameki">
+  <div class="osd meters">
+    <span class="a">720p</span><span class="cells" data-lit="5"></span><span class="a">340MB</span>
+    <span class="a">480p</span><span class="cells" data-lit="4"></span><span class="a">&lt;320MB</span>
+    <span class="m">EDGE</span><span class="cells dim" data-lit="16"></span><span class="m">1.2GB</span>
+    <span class="b all">FOR OLD LAPTOPS</span>
+  </div>
+</div>
+<script>
+  // 16 cells per meter; data-lit comes from the Claims table (lit = value / 1.2 GB * 16, rounded).
+  for (const m of document.querySelectorAll('.cells'))
+    for (let k = 0; k < 16; k++) { const c = document.createElement('i'); if (k < +m.dataset.lit) c.className = 'on'; m.append(c); }
+</script>
+</body></html>

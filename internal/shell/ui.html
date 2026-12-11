@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Kirameki</title>
+<style>
+  /* Colour, type and corners are set once as roles here; component rules
+     read the roles. */
+  :root {
+    color-scheme: dark;
+    --bg: #0b0913; --bg-deep: #060509;
+    --panel: #14101c; --panel-2: #1a1424; --panel-3: #221a30;
+    --line: #2e2440; --line-strong: #3c2f52;
+    --input: #0e0b16;
+    --gold: #bb9955; --gold-bright: #d8b878; --gold-dim: #7d6738;
+    --gold-wash: rgba(187, 153, 85, .16);
+    --lavender: #a497d6; --platinum: #e9e4da;
+    --text: #d8d4ce; --muted: #97908f; --slate: #6d6676;
+    --lining: #a2434d; --marigold: #e08d3c; --sage: #6e9c7e; --wine: #881144;
+    --radius-sm: 4px; --radius: 8px; --radius-lg: 12px;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+    --font-ui: "Outfit", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    --font-title: "Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif;
+    --font-mono: "JetBrains Mono", Consolas, "Cascadia Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; background: transparent; color: var(--text);
+    font: 14px/1.5 var(--font-ui); -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(110% 55% at 50% -12%, rgba(136, 17, 68, .22), transparent 62%); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .skip { position: absolute; left: 14px; top: -70px; z-index: 30; padding: 9px 14px;
+    border-radius: var(--radius); background: var(--gold); color: #1a1424;
+    font-weight: 600; text-decoration: none; }
+  .skip:focus { top: 12px; }
+
+  .masthead { position: sticky; top: 0; z-index: 5; display: flex; align-items: center;
+    justify-content: space-between; gap: 16px; padding: 14px 24px 14px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(20, 16, 28, .95), rgba(11, 9, 19, .94));
+    backdrop-filter: blur(10px); }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .mark { width: 40px; height: 40px; flex: none; display: grid; place-items: center;
+    color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 10px;
+    background: var(--gold-wash); }
+  .mark svg { width: 22px; height: 22px; display: block; }
+  h1 { margin: 0; color: var(--gold); font: 600 21px/1.1 var(--font-title); letter-spacing: .05em; }
+  .subtitle { margin: 4px 0 0; color: var(--slate); font: 500 10.5px/1.2 var(--font-mono);
+    letter-spacing: .16em; text-transform: uppercase; }
+  .head-right { display: flex; align-items: center; gap: 12px; flex: none; }
+  .engine { display: inline-flex; align-items: center; gap: 7px; color: var(--muted);
+    font: 500 10.5px/1 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+  .engine i { width: 7px; height: 7px; border-radius: 50%; background: var(--marigold); }
+  .engine[data-tone="good"] i { background: var(--sage); }
+  .engine[data-tone="pending"] i { background: var(--lavender); }
+
+  .btn, button { min-height: 38px; padding: 0 14px; color: var(--text); background: var(--panel-2);
+    border: 1px solid var(--line-strong); border-radius: var(--radius);
+    transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
+  .btn:hover, button:hover { background: var(--panel-3); border-color: var(--gold); color: var(--platinum); }
+  .primary { background: var(--gold); border-color: var(--gold); color: #1a1424; font-weight: 600; }
+  .primary:hover { background: var(--gold-bright); border-color: var(--gold-bright); color: #1a1424; }
+  .linkish { min-height: 30px; padding: 0 6px; border-color: transparent; background: transparent;
+    color: var(--muted); font-size: 12px; }
+  .linkish:hover { background: transparent; color: var(--gold-bright); border-color: transparent; }
+
+  .wrap, .watch { margin: 0 auto; padding: 22px 24px 40px; }
+  .wrap { width: min(1180px, 100%); }
+  /* The watch column follows the 16:9 stage, so the controls line up with the
+     picture instead of stretching across a wider page. */
+  .watch { --stage-room: 340px; --watch-pad: 24px; padding: 18px var(--watch-pad) 30px;
+    width: min(100%, 1180px, calc((100vh - var(--stage-room)) * 16 / 9 + var(--watch-pad) * 2)); }
+  .search { display: flex; gap: 10px; }
+  .search input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; color: var(--text);
+    background: var(--input); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+  .search input::placeholder { color: var(--slate); }
+  .search input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-wash); }
+  .hint { margin: 9px 2px 0; color: var(--slate); font-size: 12px; }
+  .statusline { min-height: 18px; margin: 8px 2px 0; color: var(--muted); font-size: 12.5px; }
+  .statusline[data-tone="error"] { color: var(--lining); }
+  .statusline[data-tone="pending"] { color: var(--marigold); }
+  .statusline:empty { display: none; }
+
+  .banner { display: flex; align-items: center; gap: 14px; margin: 16px 0 2px; padding: 14px 16px;
+    border: 1px solid var(--gold-dim); border-radius: var(--radius-lg); background: var(--gold-wash); }
+  .banner p { flex: 1; margin: 0; font-size: 13px; }
+  .banner .primary { flex: none; }
+
+  section { margin-top: 26px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin-bottom: 10px; }
+  h2 { margin: 0; color: var(--slate); font: 500 11px/1.4 var(--font-mono);
+    letter-spacing: .16em; text-transform: uppercase; }
+  .section-note { color: var(--slate); font: 500 10.5px/1 var(--font-mono); letter-spacing: .08em; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 14px; }
+  .card { display: flex; flex-direction: column; overflow: hidden; color: inherit;
+    text-decoration: none; background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius-lg); transition: transform .15s var(--ease),
+      background-color .15s var(--ease), border-color .15s var(--ease); }
+  .card:hover { transform: translateY(-2px); background: var(--panel-2); border-color: var(--gold-dim); }
+  .card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .thumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    background: var(--panel-2); }
+  .card-body { padding: 10px 12px 12px; }
+  .card-title { font: 600 13.5px/1.35 var(--font-ui); display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-meta { margin-top: 5px; color: var(--muted); font-size: 12px; }
+  .dur { margin-left: 6px; color: var(--slate); font: 11px/1 var(--font-mono); }
+  .empty { grid-column: 1 / -1; padding: 20px; color: var(--muted); font-size: 13px;
+    border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { padding: 6px 11px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; background: var(--panel); font: 500 11px/1 var(--font-mono);
+    letter-spacing: .04em; }
+  .foot { margin: 30px 2px 0; color: var(--slate); font: 11px/1.6 var(--font-mono);
+    letter-spacing: .03em; }
+
+  /* The video is a native child placed over this box. It cannot follow the
+     page's rounded corners, so the player frame stays square. */
+  .stage-shell { position: relative; width: 100%; margin: 0 auto; overflow: hidden;
+    background: #000; border: 1px solid var(--line-strong); border-radius: 0;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
+  .stage { width: 100%; aspect-ratio: 16 / 9; min-height: 150px; background: #000; }
+  .transport { margin-top: 14px; padding: 14px 16px 12px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: var(--radius-lg); }
+  .now { margin-bottom: 10px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0;
+    color: var(--gold); font: 500 10.5px/1 var(--font-mono); letter-spacing: .14em;
+    text-transform: uppercase; }
+  .eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: currentColor; opacity: .9; }
+  .eyebrow[data-tone="good"] { color: var(--sage); }
+  .eyebrow[data-tone="warn"] { color: var(--marigold); }
+  .eyebrow[data-tone="pending"] { color: var(--lavender); }
+  #watchTitle { margin: 5px 0 0; color: var(--platinum); font: 600 17px/1.3 var(--font-ui);
+    letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
+  .byline { margin: 3px 0 0; color: var(--muted); font-size: 12.5px; }
+  .seekrow { display: flex; align-items: center; gap: 14px; }
+  .play { width: 44px; height: 44px; flex: none; display: grid; place-items: center;
+    padding: 0; color: #1a1424; background: var(--gold); border: 1px solid var(--gold);
+    border-radius: 50%; }
+  .play:hover { color: #1a1424; background: var(--gold-bright); border-color: var(--gold-bright); }
+  .play svg { width: 18px; height: 18px; fill: currentColor; }
+  [data-paused="0"] .i-play, [data-paused="1"] .i-pause { display: none; }
+  .timeline { flex: 1; min-width: 0; }
+  .timeline input { width: 100%; height: 20px; margin: 0; appearance: none;
+    -webkit-appearance: none; background: transparent; cursor: pointer; }
+  .timeline input::-webkit-slider-runnable-track { height: 5px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold) var(--fill, 0%), var(--panel-3) var(--fill, 0%)); }
+  .timeline input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px;
+    margin-top: -4.5px; border-radius: 50%; background: var(--platinum);
+    border: 2px solid var(--gold); }
+  .timeline input:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px;
+    border-radius: 999px; }
+  .times { display: flex; justify-content: space-between; margin-top: 2px; color: var(--slate);
+    font: 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .keys { margin: 10px 0 0; color: var(--slate); font-size: 11.5px; }
+  kbd { padding: 2px 5px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--line-strong); border-radius: 4px; font: 11px/1 var(--font-mono); }
+
+  @media (max-width: 700px) {
+    .masthead { padding: 12px 14px; }
+    h1 { font-size: 18px; }
+    .subtitle { display: none; }
+    .wrap { padding: 16px 14px 30px; }
+    .watch { --stage-room: 390px; --watch-pad: 14px; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .card-body { padding: 8px 9px 10px; }
+    .card-title { font-size: 12.5px; }
+    .seekrow { flex-wrap: wrap; gap: 10px; }
+    .timeline { order: 3; flex-basis: 100%; }
+    #stop { margin-left: auto; }
+  }
+  @media (max-width: 430px) {
+    .grid { grid-template-columns: 1fr; }
+    .section-note { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+  @media (forced-colors: active) {
+    .mark, .card, .chip, .banner, input, .btn, button, .transport, .stage-shell { border-color: ButtonText; }
+    :focus-visible { outline: 2px solid Highlight; }
+    .primary, .play { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  }
+</style>
+</head>
+<body data-view="browse">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+        <path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3 5.3 18.7"/>
+        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+      </svg>
+    </span>
+    <div>
+      <h1>Kirameki</h1>
+      <p class="subtitle">Watch · in this window</p>
+    </div>
+  </div>
+  <div class="head-right">
+    <span class="engine" id="engine" role="status"><i></i><span id="engineText">Checking setup</span></span>
+    <button type="button" class="btn" id="youtube">YouTube</button>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap" id="browse">
+    <form class="search" id="search" role="search">
+      <label class="sr-only" for="q">Search YouTube or paste a video link</label>
+      <input id="q" placeholder="Search YouTube, or paste a video link"
+        autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <button class="primary" type="submit">Play</button>
+    </form>
+    <p class="hint">Click a video and it plays here. H.264 first, up to 1080p. Press <kbd>/</kbd> to search.</p>
+    <p class="statusline" id="searchStatus" role="status" aria-live="polite"></p>
+
+    <div class="banner" id="install" hidden>
+      <p id="installText">Kirameki plays through two free programs, mpv and yt-dlp (about 53 MB), downloaded once.</p>
+      <button class="primary" type="button" id="installBtn">Download</button>
+    </div>
+
+    <section id="resultsWrap" hidden aria-labelledby="resultsTitle">
+      <div class="section-head">
+        <h2 id="resultsTitle">Results</h2>
+        <button type="button" class="linkish" id="clear">Clear</button>
+      </div>
+      <div class="grid" id="results"></div>
+    </section>
+
+    <section aria-labelledby="historyTitle">
+      <div class="section-head">
+        <h2 id="historyTitle">Continue watching</h2>
+        <span class="section-note">from Omoi</span>
+      </div>
+      <div class="grid" id="history"></div>
+    </section>
+
+    <section aria-labelledby="sitesTitle">
+      <div class="section-head"><h2 id="sitesTitle">Supported sites</h2></div>
+      <div class="chips" id="sites"></div>
+    </section>
+
+    <p class="foot">mpv decodes the video · yt-dlp finds the stream · no browser tab</p>
+  </div>
+
+  <div class="watch" id="watch" hidden>
+    <div class="stage-shell">
+      <div class="stage" id="stage" aria-hidden="true"></div>
+    </div>
+    <div class="transport">
+      <div class="now">
+        <p class="eyebrow" id="watchState" data-tone="pending">Opening</p>
+        <h2 id="watchTitle">Video</h2>
+        <p class="byline" id="watchBy">Kirameki</p>
+      </div>
+      <div class="seekrow">
+        <button type="button" class="play" id="pause" data-paused="0" aria-label="Pause">
+          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <div class="timeline">
+          <label class="sr-only" for="seek">Seek</label>
+          <input id="seek" type="range" min="0" max="100" step="0.1" value="0">
+          <div class="times"><span id="pos">0:00</span><span id="dur">0:00</span></div>
+        </div>
+        <button type="button" class="btn" id="stop">Stop</button>
+      </div>
+      <p class="keys">Click the video for mpv keys: space pauses, arrows seek, <kbd>m</kbd> mutes.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+const TOKEN = "{{TOKEN}}";
+const $ = (s) => document.querySelector(s);
+const api = (path, body) => fetch(path, {
+  method: body === undefined ? "GET" : "POST",
+  headers: body === undefined
+    ? {"X-Kirameki-Token": TOKEN}
+    : {"X-Kirameki-Token": TOKEN, "Content-Type": "application/json"},
+  body: body === undefined ? undefined : JSON.stringify(body)
+}).then(async (r) => {
+  if (!r.ok) throw new Error((await r.text()) || r.statusText);
+  return r.json();
+});
+
+let view = "browse";
+let now = null;
+let refreshGen = 0;
+let lastDPR = window.devicePixelRatio || 1;
+let seeking = false;
+let openingUntil = 0;
+let pendingLink = "";
+let shownHistory = null;
+
+function fmt(seconds) {
+  if (!seconds || seconds < 0) return "0:00";
+  const s = Math.floor(seconds), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0");
+}
+
+function status(text, tone) {
+  const el = $("#searchStatus");
+  el.textContent = text || "";
+  el.dataset.tone = tone || "";
+}
+
+function stagePlace(show) {
+  if (typeof window.kiramekiStage !== "function") return;
+  if (!show || view !== "watch") { window.kiramekiStage(0, 0, 0, 0); return; }
+  const r = $("#stage").getBoundingClientRect();
+  const d = window.devicePixelRatio || 1;
+  window.kiramekiStage(r.left * d, r.top * d, r.width * d, r.height * d);
+}
+
+function hasStage() {
+  return typeof window.kiramekiStage === "function";
+}
+
+let stageFrame = 0;
+function syncStage() {
+  lastDPR = window.devicePixelRatio || 1;
+  cancelAnimationFrame(stageFrame);
+  stageFrame = requestAnimationFrame(() => stagePlace(view === "watch"));
+}
+
+function setView(next) {
+  if (view === next) {
+    if (next === "watch") syncStage();
+    return;
+  }
+  view = next;
+  document.body.dataset.view = next;
+  $("#browse").hidden = next !== "browse";
+  $("#watch").hidden = next !== "watch";
+  if (next === "watch") syncStage();
+  else stagePlace(false);
+}
+
+function setPlaying(st) {
+  now = st;
+  const paused = !!st.paused;
+  $("#pause").dataset.paused = paused ? "1" : "0";
+  $("#pause").setAttribute("aria-label", paused ? "Resume" : "Pause");
+  $("#watchState").textContent = paused ? "Paused" : "Playing";
+  $("#watchState").dataset.tone = paused ? "warn" : "good";
+  $("#watchTitle").textContent = st.title || "Video";
+  const pct = st.duration > 0 ? Math.min(100, (st.position / st.duration) * 100) : 0;
+  if (!seeking) {
+    $("#seek").value = String(pct);
+    $("#seek").style.setProperty("--fill", pct + "%");
+    $("#pos").textContent = fmt(st.position);
+  }
+  $("#dur").textContent = fmt(st.duration);
+  if (view === "watch") syncStage();
+}
+
+function card(title, meta, thumb, href, onOpen) {
+  const a = document.createElement("a");
+  a.className = "card";
+  a.href = href;
+  a.addEventListener("click", (e) => { e.preventDefault(); onOpen(); });
+  if (thumb) {
+    const img = document.createElement("img");
+    img.className = "thumb";
+    img.loading = "lazy";
+    img.alt = "";
+    img.src = thumb;
+    a.appendChild(img);
+  }
+  const body = document.createElement("div");
+  body.className = "card-body";
+  const t = document.createElement("div");
+  t.className = "card-title";
+  t.textContent = title || "Untitled";
+  const m = document.createElement("div");
+  m.className = "card-meta";
+  m.textContent = meta || "";
+  body.append(t, m);
+  a.appendChild(body);
+  return a;
+}
+
+function empty(text) {
+  const el = document.createElement("div");
+  el.className = "empty";
+  el.textContent = text;
+  return el;
+}
+
+async function play(url, title, channel) {
+  refreshGen++;
+  now = null;
+  status("");
+  const was = view;
+  openingUntil = Date.now() + 8000;
+  // Reserve the stage before the player starts, so mpv opens at the right
+  // size and the first frame lands in this window. A run without a stage
+  // (WebView2 present but the child could not be created) keeps the standalone
+  // player and stays on the library.
+  if (hasStage()) {
+    setView("watch");
+    stagePlace(true);
+    $("#watchState").textContent = "Opening";
+    $("#watchState").dataset.tone = "pending";
+    $("#watchTitle").textContent = title || "Video";
+    $("#watchBy").textContent = channel || "Kirameki";
+    $("#pause").dataset.paused = "0";
+  }
+  try {
+    await api("/api/play", {url: url, title: title || "", channel: channel || ""});
+    $("#q").value = "";
+    $("#resultsWrap").hidden = true;
+    $("#results").replaceChildren();
+    if (!hasStage()) status("Playing in a separate window.", "pending");
+  } catch (e) {
+    status(e.message, "error");
+    if (was === "browse" && !now && hasStage()) setView("browse");
+  }
+}
+
+async function stopPlayback() {
+  refreshGen++;
+  stagePlace(false);
+  setView("browse");
+  now = null;
+  openingUntil = 0;
+  try { await api("/api/stop", {}); } catch (e) { status(e.message, "error"); }
+}
+
+function renderHistory(items) {
+  const rows = (items || []).filter((it) => it.platform === "youtube");
+  const key = JSON.stringify(rows);
+  if (key === shownHistory) return;
+  shownHistory = key;
+  const box = $("#history");
+  box.replaceChildren();
+  if (!rows.length) {
+    box.appendChild(empty("Nothing yet. Watch something in Kirameki and it shows up here."));
+    return;
+  }
+  for (const it of rows) {
+    const url = "https://www.youtube.com/watch?v=" + it.id;
+    const thumb = "https://i.ytimg.com/vi/" + encodeURIComponent(it.id) + "/mqdefault.jpg";
+    box.appendChild(card(it.title, it.channel || "YouTube", thumb, url,
+      () => play(url, it.title, it.channel)));
+  }
+}
+
+function renderSites(sites) {
+  const box = $("#sites");
+  const key = JSON.stringify(sites || []);
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  box.replaceChildren();
+  for (const name of sites || []) {
+    const span = document.createElement("span");
+    span.className = "chip";
+    span.textContent = name;
+    box.appendChild(span);
+  }
+}
+
+async function refresh() {
+  const g = ++refreshGen;
+  let s;
+  try { s = await api("/api/state"); } catch (e) { return; }
+  if (g !== refreshGen) return;
+  if ((window.devicePixelRatio || 1) !== lastDPR) syncStage();
+
+  $("#engine").dataset.tone = s.ready ? "good" : (s.installing ? "pending" : "");
+  $("#engineText").textContent = s.ready
+    ? (window.innerWidth <= 480 ? "Ready" : "Player ready")
+    : s.installing
+      ? (window.innerWidth <= 480 ? "Download" : "Downloading")
+      : (window.innerWidth <= 480 ? "Setup" : "Setup needed");
+  $("#install").hidden = !!s.ready;
+  if (!s.ready) {
+    $("#installText").textContent = s.progress ||
+      "Kirameki plays through two free programs, mpv and yt-dlp (about 53 MB), downloaded once.";
+  }
+
+  renderHistory(s.history);
+  renderSites(s.sites);
+
+  if (s.now) {
+    openingUntil = 0;
+    $("#watchBy").textContent = s.channel || "Kirameki";
+    if (hasStage()) {
+      setPlaying(s.now);
+      if (view !== "watch") setView("watch");
+    } else {
+      if (view === "watch") setView("browse");
+      status("Playing in a separate window.", "pending");
+    }
+  } else if (now) {
+    now = null;
+    openingUntil = 0;
+    setView("browse");
+  } else if (view === "watch" && !now) {
+    if (Date.now() > openingUntil) {
+      status("The player did not start. Try the video again.", "error");
+      setView("browse");
+    } else {
+      $("#watchState").textContent = "Opening";
+      $("#watchState").dataset.tone = "pending";
+    }
+  } else if (!hasStage() && $("#searchStatus").textContent === "Playing in a separate window.") {
+    status("");
+  }
+
+  if (s.pending && s.ready && s.pending !== pendingLink) {
+    pendingLink = s.pending;
+    play(s.pending, "", "");
+  }
+}
+
+$("#search").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  if (!q) return;
+  if (/^https?:\/\//i.test(q) || /^kirameki:/i.test(q)) { play(q); return; }
+  status("Searching…", "pending");
+  $("#resultsWrap").hidden = false;
+  const box = $("#results");
+  box.replaceChildren(empty("Searching…"));
+  try {
+    const rows = await api("/api/search?q=" + encodeURIComponent(q));
+    box.replaceChildren();
+    if (!rows.length) { box.appendChild(empty("No results.")); return; }
+    for (const r of rows) {
+      box.appendChild(card(r.title,
+        (r.channel || "") + (r.duration ? " · " + fmt(r.duration) : ""),
+        "https://i.ytimg.com/vi/" + encodeURIComponent(r.id) + "/mqdefault.jpg",
+        r.url, () => play(r.url, r.title, r.channel)));
+    }
+    status("");
+  } catch (err) {
+    box.replaceChildren(empty(err.message));
+    status("Search failed", "error");
+  }
+});
+
+$("#clear").addEventListener("click", () => {
+  $("#q").value = "";
+  $("#resultsWrap").hidden = true;
+  $("#results").replaceChildren();
+  $("#q").focus();
+});
+
+$("#youtube").addEventListener("click", () => { location.href = "https://www.youtube.com/"; });
+
+$("#installBtn").addEventListener("click", async () => {
+  try {
+    await api("/api/install", {});
+    status("Download started. This takes a minute.", "pending");
+  } catch (e) {
+    status(e.message, "error");
+  }
+  setTimeout(refresh, 900);
+});
+
+$("#pause").addEventListener("click", async () => {
+  const on = !(now && now.paused);
+  try {
+    await api("/api/pause", {on: on});
+    if (now) {
+      now.paused = on;
+      setPlaying(now);
+    }
+  } catch (e) {
+    status(e.message, "error");
+  }
+});
+
+$("#stop").addEventListener("click", stopPlayback);
+
+$("#seek").addEventListener("input", () => {
+  seeking = true;
+  const pct = Number($("#seek").value);
+  $("#seek").style.setProperty("--fill", pct + "%");
+  if (now && now.duration) $("#pos").textContent = fmt(pct / 100 * now.duration);
+});
+
+$("#seek").addEventListener("change", async () => {
+  const pct = Number($("#seek").value);
+  const to = now && now.duration ? pct / 100 * now.duration : 0;
+  seeking = false;
+  try { await api("/api/seek", {to: to}); } catch (e) { status(e.message, "error"); }
+});
+
+document.addEventListener("keydown", (e) => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  if (e.key === "/" && view === "browse" && !typing) {
+    e.preventDefault();
+    $("#q").focus();
+  }
+});
+
+// The injected script sends a watch link here as #play=<url>. The local page
+// owns the stage, so it starts the video after arriving.
+function playFromHash() {
+  const m = location.hash.match(/^#play=(.+)$/);
+  if (!m) return;
+  let url;
+  try { url = decodeURIComponent(m[1]); } catch (e) { return; }
+  history.replaceState(null, "", location.pathname);
+  play(url, "", "");
+}
+
+function watchDPI() {
+  if (!window.matchMedia) return;
+  const resolution = window.matchMedia("(resolution: " + (window.devicePixelRatio || 1) + "dppx)");
+  resolution.addEventListener("change", () => {
+    syncStage();
+    watchDPI();
+  }, { once: true });
+}
+
+if (window.ResizeObserver) new ResizeObserver(syncStage).observe($("#stage"));
+window.addEventListener("resize", syncStage);
+window.addEventListener("hashchange", playFromHash);
+
+// The shell calls this after any launch, so a link that arrives from another
+// process still lands in the stage before its first frame.
+window.kiramekiWatch = function () {
+  refreshGen++;
+  now = null;
+  openingUntil = Date.now() + 8000;
+  if (!now) {
+    $("#watchState").textContent = "Opening";
+    $("#watchState").dataset.tone = "pending";
+  }
+  if (view !== "watch") setView("watch");
+  syncStage();
+};
+
+watchDPI();
+playFromHash();
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
