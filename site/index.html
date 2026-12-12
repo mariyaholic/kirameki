@@ -38,7 +38,7 @@
   a { color:var(--accent); text-underline-offset:3px; }
   a:hover { color:var(--accent-bright); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--radius-sm); }
-  img { max-width:100%; display:block; }
+  img { max-width:100%; height:auto; display:block; }
   .nw { white-space:nowrap; }
   .wrap { width:min(1160px, calc(100% - 48px)); margin:0 auto; }
 
@@ -145,8 +145,8 @@
   /* Meter cells light up left to right; --i is set per cell. */
   @keyframes fill { from { opacity:0; transform:scaleY(.4); } }
   .cells i.on::before { transform-origin:50% 100%; animation:fill 240ms var(--ease-soft) calc(420ms + var(--i, 0) * 32ms) backwards; }
-  /* Sections fade and rise once as they come into view. Only script adds .reveal, so without it everything shows. */
-  @keyframes rise { from { opacity:0; transform:translateY(18px); } }
+  /* Sections fade in as they come into view, from below or above, each time they enter. Only script adds .reveal, so without it everything shows. */
+  @keyframes rise { from { opacity:0; transform:translateY(var(--rise, 18px)); } }
   .reveal:not(.in) { opacity:0; }
   .reveal.in { animation:rise 560ms var(--ease-soft) var(--d, 0ms) backwards; }
   @media print { .reveal:not(.in) { opacity:1; } }
@@ -241,7 +241,7 @@
         <li><h3>Light Playback</h3><p>One setting drops every video to 480p.</p></li>
         <li><h3>Watched videos kept</h3><p>Loops and videos you finished play from disk without downloading again.</p></li>
         <li><h3>Home sorted for you</h3><p>Channels you watch move up your Home.</p></li>
-        <li><h3>Discord status</h3><p><a href="https://github.com/mariyaholic/yozora">Yozora</a> shows what you are watching on Discord.</p></li>
+        <li><h3>Discord status</h3><p><a href="https://mariyaholic.github.io/yozora/">Yozora</a> shows what you are watching on Discord.</p></li>
         <li><h3>Other sites</h3><p>Twitch, Bilibili, SoundCloud and more play the same way.</p></li>
       </ul>
     </div>
@@ -357,16 +357,27 @@
     });
   }
 
-  // Fade and rise once on scroll. Without IntersectionObserver everything simply shows.
+  // Fade and rise on scroll, each time an element comes back into view. Without IntersectionObserver everything simply shows.
   const reveal = document.querySelectorAll('section h2, section .lead, .tuner, .screen, .table, #get .actions, .grid li');
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    // Enter: add .in once the element is a little way into view, rising from the side it came in on.
+    const enter = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting || e.target.classList.contains('in')) continue;
+        const fromTop = e.boundingClientRect.top < (e.rootBounds ? e.rootBounds.height : innerHeight) / 2;
+        e.target.style.setProperty('--rise', fromTop ? '-18px' : '18px');
+        e.target.classList.add('in');
+      }
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    // Leave: drop .in only once the element is fully off screen, so it plays again next time.
+    const leave = new IntersectionObserver(entries => {
+      for (const e of entries) if (!e.isIntersecting) e.target.classList.remove('in');
+    }, { threshold: 0 });
     reveal.forEach(el => {
       if (el.matches('.grid li')) el.style.setProperty('--d', `${[...el.parentNode.children].indexOf(el) % 3 * 70}ms`);
       el.classList.add('reveal');
-      io.observe(el);
+      enter.observe(el);
+      leave.observe(el);
     });
   }
 </script>
