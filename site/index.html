@@ -3,7 +3,7 @@
   Kirameki homepage. Colours, type and claims come from docs/design-system.md and docs/design-system/tokens.json.
   The theme pictures in shots/ are rendered by the capture test with KIRAMEKI_CAPTURE_SITE=1.
 -->
-<html lang="en">
+<html lang="en" class="night">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,6 +14,11 @@
 <meta property="og:description" content="Kirameki is a YouTube player for Windows that plays every video in mpv.">
 <meta property="og:image" content="img/banner.png">
 <link rel="icon" href="img/icon-256.png">
+<script>
+  try {
+    if (localStorage.getItem('kirameki-night') === 'false') document.documentElement.classList.remove('night');
+  } catch { /* Keep night mode when storage is unavailable. */ }
+</script>
 <link rel="stylesheet" href="club.css">
 <style>
   :focus-visible { outline:3px solid #d25032; outline-offset:3px }
@@ -28,7 +33,7 @@
       <a href="#themes">Themes</a><a href="#features">Features</a>
       <a href="#measured">Performance</a><a href="#get">Installation</a>
     </nav>
-    <button type="button" id="lights" aria-label="Night mode" aria-pressed="false"><span aria-hidden="true">◐</span> <span>Night mode</span></button>
+    <button type="button" id="lights"><span aria-hidden="true">◐</span> <span>Light mode</span></button>
   </div>
 </header>
 <main class="wrap">
@@ -36,12 +41,13 @@
     <div class="poster">
       <img class="clerk" src="img/video-club.webp" width="1536" height="1024" alt="Kirameki’s shop clerk offers a VHS tape.">
       <div>
-        <h1>Play YouTube on an older laptop.</h1>
-        <p>Browse and watch in one Windows app. Turn on Light Playback to cap videos at 480p.</p>
+        <h1>A YouTube player for older laptops</h1>
+        <p>Every video plays in mpv, right inside Kirameki</p>
         <div class="actions">
           <a class="btn primary" href="#get">Build from source →</a>
-          <a href="https://github.com/mariyaholic/kirameki">GitHub ↗</a>
+          <a href="https://github.com/mariyaholic/kirameki">Source on GitHub ↗</a>
         </div>
+        <small>Free for Windows 10 and 11</small>
       </div>
     </div>
     <section id="themes" class="tv" aria-label="Kirameki theme preview">
@@ -59,7 +65,7 @@
       </div>
     </section>
     <section class="library" aria-labelledby="library">
-      <div class="line"><h2 id="library">Pick a theme</h2><button type="button" class="link" id="share">Copy preview link</button></div>
+      <div class="line"><h2 id="library">Seven themes</h2><button type="button" class="link" id="share">Copy preview link</button></div>
       <div class="rack">
           <button type="button" data-theme="uika-velvet" aria-pressed="true">
             <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#4e2548" d="M0 0h180v80H0z"/><path fill="#edbc92" d="M78 0h24l36 80H42z"/><ellipse cx="90" cy="74" rx="48" ry="6" fill="#fff3cf"/><path fill="#932f56" d="M0 0h78Q68 40 31 45L56 80H0zM180 0h-78q10 40 47 45l-25 35h56z"/><path d="M54 0Q43 34 0 36M126 0q11 34 54 36M0 47h31M149 47h31" stroke="#efa367" stroke-width="4" fill="none"/><path d="M91 24v47m-9 0h18" stroke="#351a3c" stroke-width="3"/><ellipse cx="89" cy="25" rx="5" ry="8" fill="#351a3c"/></svg>
@@ -107,14 +113,16 @@
     <div class="line"><h2>Playback guide</h2><small>01 / 03</small></div>
     <div class="guide">
       <div>
-        <h3>Browse your library</h3>
-        <p>Sign in to see your YouTube subscriptions, history and Watch Later. Paste a Twitch, Bilibili or SoundCloud link into search to open it in mpv.</p>
-        <h3>Connect other apps</h3>
-        <p>Omoi adds videos from other sites to History. <a href="https://mariyaholic.github.io/yozora/">Yozora</a> can show what you’re watching on Discord.</p>
+        <h3>Your YouTube account</h3>
+        <p>Sign in to see your Home, Subscriptions, History and Watch Later</p>
+        <h3>Other sites</h3>
+        <p>Paste a link from Twitch, Bilibili or SoundCloud to play it in the same window</p>
+        <h3>History and Discord</h3>
+        <p>With Omoi installed, History includes videos you watched on other sites. <a href="https://mariyaholic.github.io/yozora/">Yozora</a> can show what you’re watching on Discord.</p>
       </div>
       <div class="loop">
-        <h3>Replay from disk</h3>
-        <p>Press <kbd>L</kbd> to loop a video. Kirameki reads cached sections from disk when you replay them or seek back.</p>
+        <h3>Loops from disk</h3>
+        <p>Press <kbd>L</kbd> to loop a video. When you replay a section or seek back, Kirameki reads the saved copy from disk.</p>
         <div class="tape" aria-hidden="true"><i></i><b></b><i></i></div>
         <div class="path" aria-live="polite">Network → Disk → Player</div>
         <button type="button" id="replay" class="link">Show cached replay</button>
@@ -145,7 +153,7 @@
         </div>
         <output id="meter">340 MB</output>
         <div class="scale" aria-hidden="true"></div>
-        <p>One video played in Kirameki and in an Edge tab. The readings include the buffer. The tester didn’t record Edge’s playback quality.</p>
+        <p>Light Playback caps videos at 480p. Both players ran the same video with the buffer included in memory use. Edge’s playback quality wasn’t recorded.</p>
       </div>
       <div>
         <h3>CPU and memory against Edge</h3>
@@ -156,16 +164,16 @@
           <tr><th scope="row">Kirameki (mpv)</th><td class="n" style="--value:14%">14%</td><td class="n" style="--value:20.2%">231 MB</td></tr>
         </tbody>
       </table>
-        <p>Separate test on an Intel i5-10300H laptop playing Big Buck Bunny. Edge ran at 480p and mpv used H.264. Playback settings differed.</p>
+        <p>In a separate test on an Intel i5-10300H laptop, Edge played Big Buck Bunny at 480p and mpv used H.264. The Kirameki figures cover mpv alone.</p>
       </div>
     </div>
   </section>
   <section id="get" class="chapter">
     <div class="manual">
       <div class="line"><h2>Installation</h2><small>03 / 03</small></div>
-      <p class="lead">Build Kirameki on Windows 10 or 11 with <a href="https://go.dev/dl/">Go 1.27.1 or newer</a>.</p>
+      <p class="lead">Build Kirameki on Windows 10 or 11 with <a href="https://go.dev/dl/">Go 1.27.1 or newer</a></p>
       <ol>
-        <li><a href="https://github.com/mariyaholic/kirameki/archive/refs/heads/main.zip">Download the source ZIP</a> and extract it.</li>
+        <li><a href="https://github.com/mariyaholic/kirameki/archive/refs/heads/main.zip">Download the source ZIP</a> and extract it</li>
         <li>Open PowerShell in the folder containing <code>go.mod</code>. Run the build command after the tests pass.
           <pre id="commands">go test ./...
 go build -ldflags="-H=windowsgui -s -w" -o Kirameki.exe .</pre>

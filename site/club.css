@@ -34,6 +34,12 @@ nav a:hover,#lights:hover { text-decoration:underline; text-underline-offset:4px
 .counter { display:grid; grid-template-columns:36fr 60fr; gap:26px 4%; padding:32px 0 22px; align-items:center }
 .counter>* { min-width:0 }
 .clerk { width:100%; border:var(--line); border-radius:18px }
+.poster small { display:block; margin-top:14px; font-size:14px }
+.actions { flex-wrap:wrap; gap:14px }
+@media(max-width:1120px) {
+  .poster .actions { font-size:14px }
+  .poster .btn { padding-inline:10px; font-size:14px }
+}
 h1,h2,h3 { margin:0; font-weight:850; line-height:1.08; letter-spacing:-.04em; text-wrap:balance }
 h1 { font-size:clamp(32px,3vw,44px); margin:16px 0 10px }
 h2 { font-size:clamp(24px,2.4vw,36px) }
@@ -186,6 +192,7 @@ body:has(dialog[open]) { overflow:hidden }
   .tools .btn { padding:8px 6px }
 }
 @media(prefers-reduced-motion:no-preference) {
+  html { scroll-behavior:smooth }
   .loading { animation:tune .3s ease-out }
   .spinning i { animation:turn 1s ease-in-out }
   @keyframes tune { from { opacity:.4; transform:scaleY(.94) } }

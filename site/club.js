@@ -89,11 +89,9 @@ copyButton('share', () => {
 const lights = byId('lights');
 function switchLights(dark) {
   document.documentElement.classList.toggle('night', dark);
-  lights.setAttribute('aria-pressed', String(dark));
+  lights.lastElementChild.textContent = dark ? 'Light mode' : 'Night mode';
 }
-try {
-  switchLights(localStorage.getItem('kirameki-night') === 'true');
-} catch { /* Browsers can disable storage. */ }
+switchLights(document.documentElement.classList.contains('night'));
 lights.onclick = () => {
   const dark = !document.documentElement.classList.contains('night');
   switchLights(dark);
@@ -119,3 +117,59 @@ for (const button of memory) button.onclick = () => {
   byId('meter').textContent = label;
   document.querySelector('.scale').style.setProperty('--reading', width + '%');
 };
+
+// Let the page stay visible without motion support and when visitors jump to a link.
+if ('IntersectionObserver' in window && Element.prototype.animate) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const active = new Map();
+  const visible = new WeakSet();
+  const groups = [
+    '.clerk, .poster h1, .poster p, .poster .actions, .poster small, .tv',
+    '.library .line, .rack',
+    '.chapter .line',
+    '.guide > div',
+    '.bench > div',
+    '.manual .lead, .manual li, .manual .actions, footer'
+  ];
+  const delays = new Map();
+  function enter(item, fromTop) {
+    if (visible.has(item)) return;
+    visible.add(item);
+    if (reduced.matches || active.has(item) || item.matches(':focus-within')) return;
+    const animation = item.animate([
+      { opacity:0, translate:fromTop ? '0 -18px' : '0 18px' },
+      { opacity:1, translate:'0 0' }
+    ], {
+      duration:560, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards',
+      delay:delays.get(item)
+    });
+    active.set(item, animation);
+    animation.onfinish = animation.oncancel = () => active.delete(item);
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) enter(entry.target, entry.boundingClientRect.top < 0);
+      else visible.delete(entry.target);
+    }
+  });
+  for (const selector of groups) {
+    document.querySelectorAll(selector).forEach((item, i) => {
+      delays.set(item, Math.min(i, 4) * 48);
+      observer.observe(item);
+    });
+  }
+  // Start the first frame before the observer's asynchronous callback.
+  if (!reduced.matches) {
+    const initial = [...delays.keys()].filter(item => {
+      const rect = item.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight;
+    });
+    initial.forEach(item => enter(item, false));
+  }
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) for (const animation of active.values()) animation.cancel();
+  });
+  document.addEventListener('focusin', event => {
+    for (const [item, animation] of active) if (item.contains(event.target)) animation.finish();
+  });
+}
