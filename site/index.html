@@ -174,6 +174,32 @@
     .cells i.on::before, .cells.dim i.on::before { forced-color-adjust:none; background:CanvasText; box-shadow:none; }
     .tuner button[aria-pressed="true"] { outline:2px solid Highlight; }
   }
+  .tuner [data-theme]::before { content:""; display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; background:var(--chip); box-shadow:0 0 0 1px #0006; }
+  button.btn { background:var(--panel); cursor:pointer; }
+  #themes .actions { margin-top:14px; gap:8px; }
+  #themes .actions button { font-size:14px; padding:8px 11px; }
+  .frame { cursor:zoom-in; }
+  #viewer { width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:12px; background:var(--input); color:var(--bright); border:0; }
+  #viewer[open] { display:flex; flex-direction:column; }
+  body:has(#viewer[open]) { overflow:hidden; }
+  .tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .tools strong { margin-right:auto; }
+  .tools button { padding:8px 12px; cursor:pointer; }
+  .canvas { overflow:auto; flex:1; }
+  .canvas img { width:100%; height:100%; object-fit:contain; cursor:zoom-in; }
+  .canvas.zoom img { width:max(150%,1120px); height:auto; cursor:zoom-out; }
+  td.n::after { content:""; display:block; margin-top:6px; height:7px; border-radius:2px; background:linear-gradient(to right,var(--bar,var(--accent)) var(--value),var(--input) 0); }
+  tbody tr:first-child { --bar:var(--secondary); }
+  #get pre { background:var(--input); color:var(--bright); padding:18px; border-left:3px solid var(--accent); white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.8 var(--mono); user-select:all; }
+  #get li { margin:15px 0; }
+  #get ol { padding-left:24px; max-width:800px; }
+  #get button { cursor:pointer; }
+  @media(max-width:600px) {
+    .tools strong { width:100%; }
+    .tools button { font-size:14px; padding:6px 9px; }
+    #measured th,#measured td { padding:10px 6px; font-size:13px; }
+    #measured table { min-width:0; }
+  }
 </style>
 </head>
 <body>
@@ -227,10 +253,11 @@
           <span class="b all">FOR OLD LAPTOPS</span>
         </div>
         <div class="actions">
-          <a class="btn primary" href="https://github.com/mariyaholic/kirameki#build-from-source">Build from source</a>
+          <a class="btn primary" href="#get">Build from source</a>
+          <a class="btn" href="#themes">Preview themes</a>
           <a class="btn" href="https://github.com/mariyaholic/kirameki">Source on GitHub</a>
         </div>
-        <p class="fine">Free for Windows 10 and 11. The download is not out yet.</p>
+        <p class="fine">Windows 10 and 11 · Source only · Requires Go 1.27.1+</p>
       </div>
     </div>
   </div>
@@ -264,6 +291,21 @@
         <button type="button" data-view="browse" aria-pressed="true">Browse</button>
         <button type="button" data-view="watch" aria-pressed="false">Watch</button>
       </div>
+      <div class="actions">
+        <button class="btn" id="expand">Enlarge screenshot</button>
+        <button class="btn" id="share">Copy preview link</button>
+      </div>
+      <dialog id="viewer" aria-label="Theme screenshots">
+        <div class="tools">
+          <strong aria-live="polite" id="current"></strong>
+          <button class="btn" id="prev" aria-label="Previous theme">←</button>
+          <button class="btn" id="next" aria-label="Next theme">→</button>
+          <button class="btn" id="swap">Watch</button>
+          <button class="btn" id="zoom">Zoom in</button>
+          <button class="btn" id="close">Close</button>
+        </div>
+        <div class="canvas"><img alt="" id="large"></div>
+      </dialog>
       <figure class="screen">
         <div class="frame"><img id="shot" src="shots/uika-velvet-browse.webp" width="1120" height="780" alt="Kirameki in the Uika Velvet theme, Browse view."></div>
         <figcaption class="osd"><span class="b" id="shot-name">Uika Velvet</span><span class="m" id="shot-view">Browse</span></figcaption>
@@ -278,20 +320,30 @@
       <table>
         <thead><tr><th scope="col">Player</th><th scope="col">CPU</th><th scope="col">Memory</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Edge</th><td class="n">89%</td><td class="n">1,144 MB</td></tr>
-          <tr><th scope="row">mpv, Kirameki's player</th><td class="n">14%</td><td class="n">231 MB</td></tr>
+          <tr><th scope="row">Edge</th><td class="n" style="--value:89%">89%</td><td class="n" style="--value:100%">1,144 MB</td></tr>
+          <tr><th scope="row">Kirameki (mpv)</th><td class="n" style="--value:14%">14%</td><td class="n" style="--value:20.2%">231 MB</td></tr>
         </tbody>
       </table>
       </div>
+      <p class="fine">Big Buck Bunny on an Intel i5-10300H laptop. Edge ran at 480p. The mpv test used H.264. Playback settings differed.</p>
     </div>
   </section>
 
   <section id="get" aria-labelledby="get-title">
     <div class="wrap">
       <h2 id="get-title">Installation</h2>
-      <p class="lead">A ready-made <code>Kirameki.exe</code> is not out yet, so build it from source for now. The first time you play a video, it downloads mpv and yt-dlp, about 53&nbsp;MB in total.</p>
+      <p class="lead">Build Kirameki on Windows 10 or 11 with <a href="https://go.dev/dl/">Go 1.27.1 or newer</a>.</p>
+      <ol>
+        <li><a href="https://github.com/mariyaholic/kirameki/archive/refs/heads/main.zip">Download the source ZIP</a> and extract it.</li>
+        <li>Open PowerShell in the folder containing <code>go.mod</code>. Run these commands.
+          <pre id="commands">go test ./...
+go build -ldflags="-H=windowsgui -s -w" -o Kirameki.exe .</pre>
+          <button class="btn" id="copy">Copy commands</button>
+        </li>
+        <li>Open <code>Kirameki.exe</code>. The first video downloads mpv and yt-dlp (about 53 MB total).</li>
+      </ol>
       <div class="actions">
-        <a class="btn primary" href="https://github.com/mariyaholic/kirameki#build-from-source">Build from source</a>
+        <a class="btn" href="https://github.com/mariyaholic/kirameki#build-from-source">Full build instructions</a>
       </div>
     </div>
   </section>
@@ -323,6 +375,7 @@
   let theme = 'uika-velvet', mode = 'browse', label = 'Uika Velvet', ticket = 0;
   const srcFor = (t, m) => `shots/${t}-${m}.webp`;
   async function show() {
+    updateViewer();
     const t = ++ticket, src = srcFor(theme, mode), viewName = mode === 'browse' ? 'Browse' : 'Watch';
     const alt = `Kirameki in the ${label} theme, ${viewName} view.`, captionName = label;
     const next = new Image(1120, 780);
@@ -339,6 +392,7 @@
     const finish = () => {
       if (done) return; done = true;
       const old = shot;
+      if (t !== ticket) { next.remove(); return; }
       next.className = ''; next.id = 'shot'; next.alt = alt;
       old.remove();
       shot = next;
@@ -361,6 +415,63 @@
 
   // Fade and rise on scroll, each time an element comes back into view. Without IntersectionObserver everything simply shows.
   // Hero: reset its load animations while it is fully off screen, so they play again on return.
+  const byId = id => document.getElementById(id);
+  const themes = [...document.querySelectorAll('.tuner [data-theme]')];
+  const views = [...document.querySelectorAll('.tuner [data-view]')];
+  const viewer = byId('viewer');
+  const large = byId('large');
+  const accents = ['#4fc8c2','#f1d5ab','#a6a3ff','#ff995b','#f19aff','#b2c4da','#74ceff'];
+  themes.forEach((button,i) => button.style.setProperty('--chip', accents[i]));
+  function updateViewer() {
+    const i = themes.findIndex(b => b.dataset.theme === theme);
+    document.documentElement.style.setProperty('--accent', accents[i]);
+    byId('current').textContent = `${i+1}/7 · ${label} · ${mode}`;
+    byId('swap').textContent = mode === 'browse' ? 'Watch' : 'Browse';
+    large.src = srcFor(theme, mode);
+    large.alt = label + ' — ' + mode;
+  }
+  function step(delta) {
+    const i = themes.findIndex(b => b.dataset.theme === theme);
+    themes[(i + delta + themes.length) % themes.length].click();
+  }
+  byId('prev').onclick = () => step(-1);
+  byId('next').onclick = () => step(1);
+  byId('swap').onclick = () => views[mode === 'browse' ? 1 : 0].click();
+  byId('expand').onclick = frame.onclick = () => viewer.showModal();
+  byId('close').onclick = () => viewer.close();
+  byId('zoom').onclick = large.onclick = () => {
+    const active = large.parentElement.classList.toggle('zoom');
+    byId('zoom').textContent = active ? 'Fit' : 'Zoom in';
+  };
+  viewer.onkeydown = e => {
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  };
+  function copyButton(id, value) {
+    const button = byId(id), original = button.textContent;
+    let timer;
+    button.setAttribute('aria-live','polite');
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(value());
+        button.textContent = 'Copied';
+      } catch { window.prompt(original, value()); }
+      clearTimeout(timer);
+      timer = setTimeout(() => button.textContent = original, 1800);
+    };
+  }
+  copyButton('copy', () => byId('commands').textContent);
+  copyButton('share', () => {
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({theme,view:mode});
+    url.hash = 'themes';
+    return url.href;
+  });
+  const params = new URLSearchParams(location.search);
+  themes.find(b => b.dataset.theme === params.get('theme'))?.click();
+  views.find(b => b.dataset.view === params.get('view'))?.click();
+  updateViewer();
+
   const hero = document.querySelector('.hero');
   if (hero && 'IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => hero.classList.toggle('rest', !e.isIntersecting), { threshold: 0 }).observe(hero);
