@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Kirameki homepage. Colours, type and claims come from docs/design-system.md and
-  docs/design-system/tokens.json; every number here has a row in its Claims table.
+  Kirameki homepage. Colours, type and claims come from docs/design-system.md and docs/design-system/tokens.json.
   The theme pictures in shots/ are rendered by the capture test with KIRAMEKI_CAPTURE_SITE=1.
 -->
 <html lang="en">
@@ -10,337 +9,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kirameki, a YouTube player for Windows that plays videos in mpv</title>
 <meta name="description" content="Kirameki is a YouTube player for Windows. You browse YouTube in its own window, and every video you open plays there in mpv.">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta property="og:title" content="Kirameki">
 <meta property="og:description" content="Kirameki is a YouTube player for Windows that plays every video in mpv.">
 <meta property="og:image" content="img/banner.png">
 <link rel="icon" href="img/icon-256.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500&family=M+PLUS+Rounded+1c:wght@700;800&family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="club.css">
 <style>
-  :root {
-    --ground:#0f1a30; --panel:#15223d; --panel-2:#1c2b4b; --input:#0a1222;
-    --line:#26375a; --line-strong:#566fa0;
-    --accent:#4fc8c2; --accent-bright:#9be6e1; --on-accent:#0a1222; --secondary:#e6b85c;
-    --bright:#f7efe0; --text:#e2dccf; --muted:#9ca6bd;
-    --display:"M PLUS Rounded 1c","Segoe UI",sans-serif;
-    --body:Lexend,"M PLUS Rounded 1c","Segoe UI",sans-serif;
-    --mono:"JetBrains Mono",Consolas,monospace;
-    --osd:DotGothic16,"MS Gothic",monospace;
-    --radius-sm:6px; --radius-md:12px; --radius-lg:20px;
-    --ease-soft:cubic-bezier(0.16,1,0.3,1); --duration-normal:300ms;
-    --measure:68ch;
-  }
-  * { box-sizing:border-box; }
-  html { background:var(--ground); scroll-behavior:smooth; }
-  body { margin:0; color:var(--text); font:400 15px/24px var(--body); -webkit-font-smoothing:antialiased; }
-  a { color:var(--accent); text-underline-offset:3px; }
-  a:hover { color:var(--accent-bright); }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--radius-sm); }
-  img { max-width:100%; height:auto; display:block; }
-  .nw { white-space:nowrap; }
-  .wrap { width:min(1160px, calc(100% - 48px)); margin:0 auto; }
-
-  /* OSD type: the old-TV readout the app icon implies. */
-  .osd { font-family:var(--osd); text-transform:uppercase; letter-spacing:.04em; }
-  .a { color:var(--accent); text-shadow:0 0 6px rgba(79,200,194,.5); }
-  .b { color:var(--bright); text-shadow:0 0 6px rgba(247,239,224,.4); }
-  .m { color:var(--muted); }
-
-  /* Channel bar */
-  .bar { position:sticky; top:0; z-index:5; background:rgba(15,26,48,.92); backdrop-filter:blur(8px);
-         border-bottom:1px solid var(--line); }
-  .bar .wrap { display:flex; align-items:center; gap:24px; height:56px; }
-  .bar .home { display:flex; align-items:center; gap:10px; text-decoration:none; }
-  .bar .home img { height:26px; width:auto; }
-  .bar nav { display:flex; gap:4px; margin-left:auto; font-size:17px; }
-  .bar nav a { color:var(--muted); text-decoration:none; padding:6px 10px; border-radius:var(--radius-sm);
-             transition:color var(--duration-normal) var(--ease-soft), background var(--duration-normal) var(--ease-soft); }
-  .bar nav a:hover { color:var(--bright); background:var(--panel-2); }
-
-  /* Headline */
-  .hero { position:relative; overflow:hidden; border-bottom:1px solid var(--line); }
-  .hero .wrap { position:relative; display:grid; grid-template-columns:minmax(280px, 460px) 1fr; gap:40px; align-items:center; padding:40px 0 48px; }
-  /* The art carries its own glow; its edges fade into ground. */
-  .mascot { --fade-x:linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
-            --fade-y:linear-gradient(to bottom, transparent, #000 8%, #000 80%, transparent);
-            -webkit-mask-image:var(--fade-x), var(--fade-y); -webkit-mask-composite:source-in;
-            mask-image:var(--fade-x), var(--fade-y); mask-composite:intersect; }
-  .channel { font-size:26px; line-height:34px; white-space:pre; }
-  .wordmark { display:block; height:118px; width:auto; max-width:100%; margin:10px 0 0 -8px; overflow:visible; }
-  h1 { margin:18px 0 0; max-width:48ch; font:600 18px/28px var(--body); color:var(--text); }
-  .meters { text-transform:none; margin-top:22px; font-size:22px; line-height:32px; display:grid; grid-template-columns:auto auto auto; column-gap:12px; align-items:center; justify-content:start; }
-  .meters .all { grid-column:1 / -1; }
-  .cells { display:flex; gap:3px; }
-  .cells i { position:relative; width:11px; height:17px; border:2px solid var(--line-strong); }
-  .cells i.on::before { content:""; position:absolute; inset:-2px; background:var(--bright); box-shadow:0 0 6px rgba(247,239,224,.4); }
-  .cells.dim i.on::before { background:var(--line-strong); box-shadow:none; }
-  .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:26px; }
-  .btn { display:inline-flex; align-items:center; gap:10px; min-height:44px; padding:10px 20px; border-radius:var(--radius-md);
-         font:700 16px/1 var(--display); text-decoration:none; border:2px solid var(--line-strong); color:var(--bright);
-         transition:background var(--duration-normal) var(--ease-soft), border-color var(--duration-normal) var(--ease-soft), color var(--duration-normal) var(--ease-soft); }
-  .btn:hover { background:var(--panel-2); color:var(--bright); }
-  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
-  .btn.primary:hover { background:var(--accent-bright); border-color:var(--accent-bright); color:var(--on-accent); }
-  .fine { margin-top:12px; font-size:13px; color:var(--muted); }
-
-  /* Sections */
-  section { padding:72px 0 8px; scroll-margin-top:56px; }
-  h2 { margin:6px 0 0; font:800 40px/1.05 var(--display); color:var(--bright); }
-  .lead { margin:14px 0 0; max-width:var(--measure); font:600 18px/28px var(--body); }
-
-  /* Features */
-  .grid { list-style:none; padding:0; margin:32px 0 0; display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
-  .grid li { background:var(--panel); border:1px solid var(--line-strong); border-radius:var(--radius-md); padding:20px 20px 18px;
-            transition:transform var(--duration-normal) var(--ease-soft); }
-  .grid li:hover, .grid li:focus-within { transform:translateY(-3px); }
-  .grid h3 { margin:0; font:700 19px/1.25 var(--display); color:var(--bright); }
-  .grid p { margin:8px 0 0; }
-  kbd, code { font:500 13px/18px var(--mono); color:var(--accent-bright); background:var(--input); border:1px solid var(--line); border-radius:var(--radius-sm); padding:1px 6px; }
-
-  /* Themes */
-  .tuner { margin-top:28px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .tuner button { font:16px/1 var(--osd); text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:var(--input);
-                  border:2px solid var(--line-strong); border-radius:var(--radius-sm); min-height:40px; padding:8px 12px; cursor:pointer;
-                  transition:color var(--duration-normal) var(--ease-soft), background var(--duration-normal) var(--ease-soft), border-color var(--duration-normal) var(--ease-soft); }
-  .tuner button:hover { color:var(--bright); }
-  .tuner button[aria-pressed="true"] { color:var(--on-accent); background:var(--accent); border-color:var(--accent); }
-  .tuner .gap { width:1px; height:28px; background:var(--line-strong); margin:0 8px; }
-  .screen { margin:16px 0 0; background:var(--input); border:2px solid var(--line-strong); border-radius:var(--radius-lg); padding:12px; }
-  .screen img { width:100%; height:auto; aspect-ratio:1120 / 780; border-radius:var(--radius-md); }
-  .screen .frame { position:relative; }
-  .screen .frame .next { position:absolute; inset:0; opacity:0; transition:opacity 320ms var(--ease-soft); }
-  .screen .frame .next.on { opacity:1; }
-  .screen figcaption { display:flex; justify-content:space-between; gap:16px; padding:12px 6px 2px; font-size:18px; line-height:26px; }
-
-  /* Measurements */
-  .table { margin-top:28px; max-width:860px; overflow-x:auto; border-radius:var(--radius-md); }
-  table { width:100%; border-collapse:separate; border-spacing:0; background:var(--panel);
-          border:1px solid var(--line-strong); border-radius:var(--radius-md); overflow:hidden; }
-  th, td { text-align:left; padding:14px 18px; border-bottom:1px solid var(--line); }
-  tr:last-child td { border-bottom:0; }
-  thead th { font:700 13px/16px var(--display); text-transform:uppercase; letter-spacing:.12em; color:var(--accent); background:var(--panel-2); }
-  td.n { font:500 15px/24px var(--mono); color:var(--bright); }
-  tbody th { font-weight:700; color:var(--bright); }
-
-  /* Installation */
-
-  footer { margin-top:80px; border-top:1px solid var(--line); padding:28px 0 40px; color:var(--muted); font-size:13px; line-height:20px; }
-  footer p { margin:0 0 6px; max-width:90ch; }
-
-  /* Motion: plays on load and again each time the hero scrolls back into view; transform and opacity only, ease-soft, 200 to 600 ms. Nothing loops. */
-  /* While the hero is fully off screen, script adds .rest so its animations start over on return. */
-  .hero.rest, .hero.rest *, .hero.rest *::before, .hero.rest *::after { animation:none !important; }
-  @keyframes up { from { opacity:0; transform:translateY(12px); } }
-  .hero .mascot   { animation:up 600ms var(--ease-soft) 0ms backwards; }
-  .hero .channel  { animation:up 500ms var(--ease-soft) 60ms backwards; }
-  .hero .wordmark { animation:up 500ms var(--ease-soft) 120ms backwards; }
-  .hero h1        { animation:up 500ms var(--ease-soft) 190ms backwards; }
-  .hero .meters   { animation:up 500ms var(--ease-soft) 250ms backwards; }
-  .hero .actions  { animation:up 500ms var(--ease-soft) 310ms backwards; }
-  .hero .fine     { animation:up 500ms var(--ease-soft) 370ms backwards; }
-  /* The wordmark's two sparkles twinkle once. */
-  @keyframes twinkle { 0% { opacity:0; transform:scale(.2) rotate(-60deg); } 60% { opacity:1; transform:scale(1.3) rotate(8deg); } 100% { opacity:1; transform:none; } }
-  .wordmark .spark { transform-box:fill-box; transform-origin:center; animation:twinkle 600ms var(--ease-soft) 520ms backwards; }
-  .wordmark .spark + .spark { animation-delay:680ms; }
-  /* Meter cells light up left to right; --i is set per cell. */
-  @keyframes fill { from { opacity:0; transform:scaleY(.4); } }
-  .cells i.on::before { transform-origin:50% 100%; animation:fill 240ms var(--ease-soft) calc(420ms + var(--i, 0) * 32ms) backwards; }
-  /* Sections fade in as they come into view, from below or above, each time they enter. Only script adds .reveal, so without it everything shows. */
-  @keyframes rise { from { opacity:0; transform:translateY(var(--rise, 18px)); } }
-  .reveal:not(.in) { opacity:0; }
-  .reveal.in { animation:rise 560ms var(--ease-soft) var(--d, 0ms) backwards; }
-  @media print { .reveal:not(.in) { opacity:1; } }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation:none !important; transition:none !important; }
-    html { scroll-behavior:auto; }
-    .reveal:not(.in) { opacity:1; }
-    .grid li:hover, .grid li:focus-within { transform:none; }
-  }
-
-  @media (max-width: 860px) {
-    .hero .wrap { grid-template-columns:1fr; gap:0; padding-top:16px; }
-    .mascot { max-width:300px; margin:0 auto -24px; }
-    .bar nav { display:none; }
-    .wordmark { height:84px; }
-    .channel { font-size:22px; }
-    .meters { font-size:18px; }
-    .cells i { width:8px; height:14px; }
-    h2 { font-size:32px; }
-    th, td { padding:12px 12px; }
-  }
-  @media (forced-colors: active) {
-    .cells i.on::before, .cells.dim i.on::before { forced-color-adjust:none; background:CanvasText; box-shadow:none; }
-    .tuner button[aria-pressed="true"] { outline:2px solid Highlight; }
-  }
-  .tuner [data-theme]::before { content:""; display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; background:var(--chip); box-shadow:0 0 0 1px #0006; }
-  button.btn { background:var(--panel); cursor:pointer; }
-  #themes .actions { margin-top:14px; gap:8px; }
-  #themes .actions button { font-size:14px; padding:8px 11px; }
-  .frame { cursor:zoom-in; }
-  #viewer { width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:12px; background:var(--input); color:var(--bright); border:0; }
-  #viewer[open] { display:flex; flex-direction:column; }
-  body:has(#viewer[open]) { overflow:hidden; }
-  .tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-  .tools strong { margin-right:auto; }
-  .tools button { padding:8px 12px; cursor:pointer; }
-  .canvas { overflow:auto; flex:1; }
-  .canvas img { width:100%; height:100%; object-fit:contain; cursor:zoom-in; }
-  .canvas.zoom img { width:max(150%,1120px); height:auto; cursor:zoom-out; }
-  td.n::after { content:""; display:block; margin-top:6px; height:7px; border-radius:2px; background:linear-gradient(to right,var(--bar,var(--accent)) var(--value),var(--input) 0); }
-  tbody tr:first-child { --bar:var(--secondary); }
-  #get pre { background:var(--input); color:var(--bright); padding:18px; border-left:3px solid var(--accent); white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.8 var(--mono); user-select:all; }
-  #get li { margin:15px 0; }
-  #get ol { padding-left:24px; max-width:800px; }
-  #get button { cursor:pointer; }
-  @media(max-width:600px) {
-    .tools strong { width:100%; }
-    .tools button { font-size:14px; padding:6px 9px; }
-    #measured th,#measured td { padding:10px 6px; font-size:13px; }
-    #measured table { min-width:0; }
-  }
+  :focus-visible { outline:3px solid #d25032; outline-offset:3px }
 </style>
+<script src="club.js" defer></script>
 </head>
-<body>
-<header class="bar">
+<body id="top">
+<header>
   <div class="wrap">
-    <a class="home" href="#top" aria-label="Kirameki, back to top"><img src="img/wordmark.svg" alt="Kirameki"></a>
-    <nav class="osd" aria-label="Sections">
-      <a href="#features">Features</a>
-      <a href="#themes">Themes</a>
-      <a href="#measured">Measurements</a>
-      <a href="#get">Installation</a>
+    <a href="#top" aria-label="Kirameki home"><img src="img/wordmark.svg" width="168" height="40" alt="Kirameki"></a>
+    <nav aria-label="Sections">
+      <a href="#themes">Themes</a><a href="#features">Features</a>
+      <a href="#measured">Performance</a><a href="#get">Installation</a>
     </nav>
+    <button type="button" id="lights" aria-label="Night mode" aria-pressed="false"><span aria-hidden="true">◐</span> <span>Night mode</span></button>
   </div>
 </header>
-
-<main id="top">
-  <div class="hero">
-    <div class="wrap">
-      <img class="mascot" src="img/mascot.webp" width="540" height="500" alt="Kirameki's mascot, a chibi girl in a vest and tie, saluting beside a gold sparkle.">
+<main class="wrap">
+  <div class="counter">
+    <div class="poster">
+      <img class="clerk" src="img/video-club.webp" width="1536" height="1024" alt="Kirameki’s shop clerk offers a VHS tape.">
       <div>
-        <div class="osd channel"><span class="a">CH 01</span>  <span class="b">YOUTUBE ▶ MPV</span></div>
-        <svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="-16 20 698 164" width="502" height="118" role="img" aria-label="Kirameki">
-          <defs>
-            <g id="wm-letters" fill="none" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 40 V160 M70 42 L24 104 M40 88 L76 160"/>
-              <path transform="translate(6 0)" d="M108 98 V160"/>
-              <path transform="translate(12 0)" d="M142 98 V160 M142 128 C142 104 158 94 182 95"/>
-              <path transform="translate(18 0)" d="M262 98 V160 M262 128 C262 108 249 95 231 95 C213 95 200 109 200 128 C200 147 213 161 231 161 C249 161 262 148 262 128"/>
-              <path transform="translate(24 0)" d="M292 98 V160 M292 122 C292 104 304 95 318 95 C332 95 344 104 344 122 V160 M344 122 C344 104 356 95 370 95 C384 95 396 104 396 122 V160"/>
-              <path transform="translate(30 0)" d="M428 128 H486 C486 108 472 95 456 95 C438 95 424 110 424 128 C424 148 438 161 458 161 C470 161 479 156 484 149"/>
-              <path transform="translate(36 0)" d="M516 40 V160 M562 98 L526 134 M538 122 L566 160"/>
-              <path transform="translate(42 0)" d="M598 98 V160"/>
-            </g>
-            <path id="wm-spark" d="M0 -21 Q0 0 21 0 Q0 0 0 21 Q0 0 -21 0 Q0 0 0 -21 Z"/>
-          </defs>
-          <g transform="skewX(-10) translate(26 0)">
-            <use href="#wm-letters" stroke="#4fc8c2" stroke-width="26" transform="translate(7 7)"/>
-            <use href="#wm-letters" stroke="#0a1222" stroke-width="34"/>
-            <use href="#wm-letters" stroke="#f7efe0" stroke-width="24"/>
-            <g fill="#e6b85c" stroke="#0a1222" stroke-width="5" paint-order="stroke">
-              <use class="spark" href="#wm-spark" x="114" y="52"/>
-              <use class="spark" href="#wm-spark" x="640" y="52"/>
-            </g>
-          </g>
-        </svg>
-        <h1>A YouTube player for old laptops, playing every video in mpv</h1>
-        <div class="osd meters" role="img" aria-label="Memory in use: 340 MB at 720p and under 320 MB at 480p in Kirameki, against 1.2 GB in an Edge tab.">
-          <span class="a">720p</span><span class="cells" data-lit="5"></span><span class="a">340MB</span>
-          <span class="a">480p</span><span class="cells" data-lit="4"></span><span class="a">&lt;320MB</span>
-          <span class="m">EDGE</span><span class="cells dim" data-lit="16"></span><span class="m">1.2GB</span>
-          <span class="b all">FOR OLD LAPTOPS</span>
-        </div>
+        <h1>Play YouTube on an older laptop.</h1>
+        <p>Browse and watch in one Windows app. Turn on Light Playback to cap videos at 480p.</p>
         <div class="actions">
-          <a class="btn primary" href="#get">Build from source</a>
-          <a class="btn" href="#themes">Preview themes</a>
-          <a class="btn" href="https://github.com/mariyaholic/kirameki">Source on GitHub</a>
+          <a class="btn primary" href="#get">Build from source →</a>
+          <a href="https://github.com/mariyaholic/kirameki">GitHub ↗</a>
         </div>
-        <p class="fine">Windows 10 and 11 · Source only · Requires Go 1.27.1+</p>
       </div>
     </div>
+    <section id="themes" class="tv" aria-label="Kirameki theme preview">
+      <button type="button" class="screen" id="expand" aria-label="Enlarge theme screenshot">
+        <img id="shot" src="shots/uika-velvet-browse.webp" alt="Uika Velvet, Browse" width="1120" height="780">
+        <span aria-hidden="true">⛶</span>
+      </button>
+      <div class="console">
+        <span id="label" aria-live="polite">01 / Uika Velvet</span>
+        <span class="grille"></span>
+        <div class="switch" role="group" aria-label="Preview view">
+          <button type="button" data-view="browse" aria-pressed="true">Browse</button>
+          <button type="button" data-view="watch" aria-pressed="false">Watch</button>
+        </div>
+      </div>
+    </section>
+    <section class="library" aria-labelledby="library">
+      <div class="line"><h2 id="library">Pick a theme</h2><button type="button" class="link" id="share">Copy preview link</button></div>
+      <div class="rack">
+          <button type="button" data-theme="uika-velvet" aria-pressed="true">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#4e2548" d="M0 0h180v80H0z"/><path fill="#edbc92" d="M78 0h24l36 80H42z"/><ellipse cx="90" cy="74" rx="48" ry="6" fill="#fff3cf"/><path fill="#932f56" d="M0 0h78Q68 40 31 45L56 80H0zM180 0h-78q10 40 47 45l-25 35h56z"/><path d="M54 0Q43 34 0 36M126 0q11 34 54 36M0 47h31M149 47h31" stroke="#efa367" stroke-width="4" fill="none"/><path d="M91 24v47m-9 0h18" stroke="#351a3c" stroke-width="3"/><ellipse cx="89" cy="25" rx="5" ry="8" fill="#351a3c"/></svg>
+            <small aria-hidden="true">VHS / 01</small><span>Uika Velvet</span>
+          </button>
+          <button type="button" data-theme="uika-paper-roll" aria-pressed="false">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#ead8ac" d="M0 0h180v80H0z"/><path stroke="#b1a28c" d="M0 15h180M0 30h180M0 45h180M0 60h180M0 75h180"/><path d="M23 0v80" stroke="#b96946"/><path fill="#fff8df" stroke="#5d564f" stroke-width="2" stroke-linejoin="round" d="M29 38L147 9 75 73l-8-22zM67 51l80-42-74 49 2 15"/><path fill="none" stroke="#584339" stroke-dasharray="4 3" stroke-width="2" d="M0 67q50 0 45-24"/></svg>
+            <small aria-hidden="true">VHS / 02</small><span>Paper Roll</span>
+          </button>
+          <button type="button" data-theme="ava-aurora" aria-pressed="false">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#283678" d="M0 0h180v80H0z"/><path d="M0 54Q48-5 104 11T180-20V9Q116 39 82 25T0 66" fill="#45e6cc"/><path d="M0 11Q35 1 74 24T180 5V25Q130 60 63 31T0 31" fill="#a8a0ff" opacity=".7"/><path fill="#191e4c" d="M0 80V64l45-29 34 31 21-16 19 12 30-22 31 28v12z"/><path d="M25 49l20-14 14 13-13-4-8 6 1-6z" fill="#dbfbff"/></svg>
+            <small aria-hidden="true">VHS / 03</small><span>Aurora</span>
+          </button>
+          <button type="button" data-theme="ember-hifi" aria-pressed="false">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#5b2f28" d="M0 0h180v80H0z"/><rect x="10" y="13" width="160" height="54" rx="6" fill="#212734"/><rect x="19" y="22" width="87" height="35" rx="3" fill="#ffbd66"/><path d="M30 42q28-24 64 0" fill="none" stroke="#632e2c" stroke-width="6" stroke-dasharray="2 4"/><path d="M60 57l18-27" stroke="#cc4332" stroke-width="3"/><circle cx="138" cy="40" r="19" fill="#c7c4ad"/><path d="M138 40l-9-15" stroke="#222" stroke-width="3"/></svg>
+            <small aria-hidden="true">VHS / 04</small><span>Ember Hi-Fi</span>
+          </button>
+          <button type="button" data-theme="yahoo-messenger" aria-pressed="false">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#673e97" d="M0 0h180v80H0z"/><path fill="#fea9cd" d="M0 70L100 0h30L20 80H0zM87 80l93-69v20l-67 49z"/><circle cx="90" cy="40" r="32" fill="#ffcf54" stroke="#38224e" stroke-width="3"/><ellipse cx="82" cy="29" rx="3" ry="6"/><ellipse cx="98" cy="29" rx="3" ry="6"/><path d="M70 41q20 34 40 0" fill="#fff" stroke="#342443" stroke-width="3"/></svg>
+            <small aria-hidden="true">VHS / 05</small><span>Y!M-06</span>
+          </button>
+          <button type="button" data-theme="msn-98" aria-pressed="false">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#138484" d="M0 0h180v80H0z"/><path fill="#bababe" stroke="white" stroke-width="2" d="M41 12h96v54H41z"/><path fill="#162979" d="M44 15h90v12H44z"/><path stroke="#fff" stroke-width="3" d="M48 20h28m47-1 5 5m0-5-5 5"/><path fill="#fff" stroke="#101726" stroke-width="2" d="M96 34v33l9-8 8 16 6-3-7-16h13z"/></svg>
+            <small aria-hidden="true">VHS / 06</small><span>MSHolic-98</span>
+          </button>
+          <button type="button" data-theme="msn-live" aria-pressed="false">
+            <svg viewBox="0 0 180 80" aria-hidden="true"><path fill="#287aca" d="M0 0h180v80H0z"/><circle cx="120" cy="31" r="21" fill="#d9f7ff"/><path fill="#61c4ff" d="M0 10Q117 85 180 14v66H0z"/><path d="M0 25Q70 87 180 33M0 73Q75 11 180 60" stroke="#edfbff" stroke-width="3" fill="none"/><path fill="#76dda4" d="M0 62Q69 37 180 72v8H0z"/></svg>
+            <small aria-hidden="true">VHS / 07</small><span>MSHolic Live</span>
+          </button>
+      </div>
+    </section>
   </div>
-
-  <section id="features" aria-labelledby="features-title">
-    <div class="wrap">
-      <h2 id="features-title">Features</h2>
-      <ul class="grid">
-        <li><h3>Your YouTube account</h3><p>Sign in to see your Home, Subscriptions, History and Watch Later.</p></li>
-        <li><h3>Light Playback</h3><p>One setting drops every video to 480p.</p></li>
-        <li><h3>Loops from disk</h3><p>A loop or a seek back plays from a disk copy instead of downloading again.</p></li>
-        <li><h3>Omoi history</h3><p>With Omoi installed, History adds what you watched on other sites.</p></li>
-        <li><h3>Discord status</h3><p><a href="https://mariyaholic.github.io/yozora/">Yozora</a> shows what you are watching on Discord.</p></li>
-        <li><h3>Other sites</h3><p>Twitch, Bilibili, SoundCloud and more play the same way.</p></li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="themes" aria-labelledby="themes-title">
-    <div class="wrap">
-      <h2 id="themes-title">Seven themes</h2>
-      <div class="tuner" role="group" aria-label="Theme">
-        <button type="button" data-theme="uika-velvet" aria-pressed="true">Uika Velvet</button>
-        <button type="button" data-theme="uika-paper-roll" aria-pressed="false">Paper Roll</button>
-        <button type="button" data-theme="ava-aurora" aria-pressed="false">Aurora</button>
-        <button type="button" data-theme="ember-hifi" aria-pressed="false">Ember Hi-Fi</button>
-        <button type="button" data-theme="yahoo-messenger" aria-pressed="false">Y!M-06</button>
-        <button type="button" data-theme="msn-98" aria-pressed="false">MSHolic-98</button>
-        <button type="button" data-theme="msn-live" aria-pressed="false">MSHolic Live</button>
-        <span class="gap" aria-hidden="true"></span>
-        <button type="button" data-view="browse" aria-pressed="true">Browse</button>
-        <button type="button" data-view="watch" aria-pressed="false">Watch</button>
-      </div>
-      <div class="actions">
-        <button class="btn" id="expand">Enlarge screenshot</button>
-        <button class="btn" id="share">Copy preview link</button>
-      </div>
-      <dialog id="viewer" aria-label="Theme screenshots">
+  <dialog id="viewer" aria-label="Theme screenshots">
         <div class="tools">
           <strong aria-live="polite" id="current"></strong>
-          <button class="btn" id="prev" aria-label="Previous theme">←</button>
-          <button class="btn" id="next" aria-label="Next theme">→</button>
-          <button class="btn" id="swap">Watch</button>
-          <button class="btn" id="zoom">Zoom in</button>
-          <button class="btn" id="close">Close</button>
+          <button type="button" class="btn" id="prev" aria-label="Previous theme">←</button>
+          <button type="button" class="btn" id="next" aria-label="Next theme">→</button>
+          <button type="button" class="btn" id="swap">Watch</button>
+          <button type="button" class="btn" id="zoom">Zoom in</button>
+          <button type="button" class="btn" id="close">Close</button>
         </div>
         <div class="canvas"><img alt="" id="large"></div>
       </dialog>
-      <figure class="screen">
-        <div class="frame"><img id="shot" src="shots/uika-velvet-browse.webp" width="1120" height="780" alt="Kirameki in the Uika Velvet theme, Browse view."></div>
-        <figcaption class="osd"><span class="b" id="shot-name">Uika Velvet</span><span class="m" id="shot-view">Browse</span></figcaption>
-      </figure>
+  <section id="features" class="chapter">
+    <div class="line"><h2>Playback guide</h2><small>01 / 03</small></div>
+    <div class="guide">
+      <div>
+        <h3>Browse your library</h3>
+        <p>Sign in to see your YouTube subscriptions, history and Watch Later. Paste a Twitch, Bilibili or SoundCloud link into search to open it in mpv.</p>
+        <h3>Connect other apps</h3>
+        <p>Omoi adds videos from other sites to History. <a href="https://mariyaholic.github.io/yozora/">Yozora</a> can show what you’re watching on Discord.</p>
+      </div>
+      <div class="loop">
+        <h3>Replay from disk</h3>
+        <p>Press <kbd>L</kbd> to loop a video. Kirameki reads cached sections from disk when you replay them or seek back.</p>
+        <div class="tape" aria-hidden="true"><i></i><b></b><i></i></div>
+        <div class="path" aria-live="polite">Network → Disk → Player</div>
+        <button type="button" id="replay" class="link">Show cached replay</button>
+      </div>
+      <div>
+        <h3>Keyboard shortcuts</h3>
+        <dl>
+          <dt>Search</dt><dd><kbd>Ctrl K</kbd></dd>
+          <dt>Settings</dt><dd><kbd>Ctrl ,</kbd></dd>
+          <dt>Play or pause</dt><dd><kbd>Space</kbd></dd>
+          <dt>Fullscreen</dt><dd><kbd>F</kbd></dd>
+          <dt>Loop</dt><dd><kbd>L</kbd></dd>
+          <dt>Share</dt><dd><kbd>S</kbd></dd>
+          <dt>All shortcuts</dt><dd><kbd>F1</kbd></dd>
+        </dl>
+      </div>
     </div>
   </section>
-
-  <section id="measured" aria-labelledby="measured-title">
-    <div class="wrap">
-      <h2 id="measured-title">CPU and memory use against Edge</h2>
-      <div class="table" role="region" aria-labelledby="measured-title" tabindex="0">
-      <table>
+  <section id="measured" class="chapter">
+    <div class="line"><h2>Playback measurements</h2><small>02 / 03</small></div>
+    <div class="bench">
+      <div>
+        <h3>Memory per video</h3>
+        <div class="switch" role="group" aria-label="Memory measurement">
+          <button type="button" data-memory="720p" aria-pressed="true">720p</button>
+          <button type="button" data-memory="480p" aria-pressed="false">480p</button>
+          <button type="button" data-memory="Edge" aria-pressed="false">Edge</button>
+        </div>
+        <output id="meter">340 MB</output>
+        <div class="scale" aria-hidden="true"></div>
+        <p>One video played in Kirameki and in an Edge tab. The readings include the buffer. The tester didn’t record Edge’s playback quality.</p>
+      </div>
+      <div>
+        <h3>CPU and memory against Edge</h3>
+        <table>
         <thead><tr><th scope="col">Player</th><th scope="col">CPU</th><th scope="col">Memory</th></tr></thead>
         <tbody>
           <tr><th scope="row">Edge</th><td class="n" style="--value:89%">89%</td><td class="n" style="--value:100%">1,144 MB</td></tr>
           <tr><th scope="row">Kirameki (mpv)</th><td class="n" style="--value:14%">14%</td><td class="n" style="--value:20.2%">231 MB</td></tr>
         </tbody>
       </table>
+        <p>Separate test on an Intel i5-10300H laptop playing Big Buck Bunny. Edge ran at 480p and mpv used H.264. Playback settings differed.</p>
       </div>
-      <p class="fine">Big Buck Bunny on an Intel i5-10300H laptop. Edge ran at 480p. The mpv test used H.264. Playback settings differed.</p>
     </div>
   </section>
-
-  <section id="get" aria-labelledby="get-title">
-    <div class="wrap">
-      <h2 id="get-title">Installation</h2>
+  <section id="get" class="chapter">
+    <div class="manual">
+      <div class="line"><h2>Installation</h2><small>03 / 03</small></div>
       <p class="lead">Build Kirameki on Windows 10 or 11 with <a href="https://go.dev/dl/">Go 1.27.1 or newer</a>.</p>
       <ol>
         <li><a href="https://github.com/mariyaholic/kirameki/archive/refs/heads/main.zip">Download the source ZIP</a> and extract it.</li>
-        <li>Open PowerShell in the folder containing <code>go.mod</code>. Run these commands.
+        <li>Open PowerShell in the folder containing <code>go.mod</code>. Run the build command after the tests pass.
           <pre id="commands">go test ./...
 go build -ldflags="-H=windowsgui -s -w" -o Kirameki.exe .</pre>
-          <button class="btn" id="copy">Copy commands</button>
+          <button type="button" class="btn" id="copy">Copy commands</button>
         </li>
-        <li>Open <code>Kirameki.exe</code>. The first video downloads mpv and yt-dlp (about 53 MB total).</li>
+        <li>Open <code>Kirameki.exe</code>. On first playback, Kirameki downloads mpv and yt-dlp (about 53 MB total).</li>
       </ol>
       <div class="actions">
         <a class="btn" href="https://github.com/mariyaholic/kirameki#build-from-source">Full build instructions</a>
@@ -348,157 +179,10 @@ go build -ldflags="-H=windowsgui -s -w" -o Kirameki.exe .</pre>
     </div>
   </section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <p>Measured on an Intel <span class="nw">i5-10300H</span> laptop playing Big Buck Bunny: Edge at 480p, mpv at H.264. Memory figures in the header come from one average video; the Edge tab's quality was not recorded.</p>
-    <p>Kirameki is MIT-licensed. mpv and yt-dlp are separate programs under their own licences. YouTube is a trademark of Google LLC; Kirameki is not affiliated with Google.</p>
-  </div>
+<footer class="wrap">
+  <img src="img/icon-256.png" alt="" width="74" height="74" loading="lazy">
+  <p>Kirameki is MIT-licensed. mpv and yt-dlp have separate licences. YouTube is a trademark of Google LLC. Kirameki is independent of Google.</p>
+  <a href="#top">Back to top ↑</a>
 </footer>
-
-<script>
-  // 16 cells per meter; data-lit comes from the Claims table (lit = value / 1.2 GB * 16, rounded).
-  // --i staggers the fill left to right, each row a little after the one above.
-  document.querySelectorAll('.cells').forEach((m, row) => {
-    for (let k = 0; k < 16; k++) {
-      const c = document.createElement('i');
-      if (k < +m.dataset.lit) { c.className = 'on'; c.style.setProperty('--i', k + row * 2); }
-      m.append(c);
-    }
-  });
-
-  // Theme pictures: the next picture is decoded first, then fades in over the current one, so no blank frame shows.
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const frame = document.querySelector('.screen .frame');
-  let shot = document.getElementById('shot');
-  const name = document.getElementById('shot-name'), view = document.getElementById('shot-view');
-  let theme = 'uika-velvet', mode = 'browse', label = 'Uika Velvet', ticket = 0;
-  const srcFor = (t, m) => `shots/${t}-${m}.webp`;
-  async function show() {
-    updateViewer();
-    const t = ++ticket, src = srcFor(theme, mode), viewName = mode === 'browse' ? 'Browse' : 'Watch';
-    const alt = `Kirameki in the ${label} theme, ${viewName} view.`, captionName = label;
-    const next = new Image(1120, 780);
-    next.src = src;
-    try { await next.decode(); } catch (e) { /* show it anyway */ }
-    if (t !== ticket) return;
-    name.textContent = captionName;
-    view.textContent = viewName;
-    if (reduce.matches) { shot.src = src; shot.alt = alt; return; }
-    next.className = 'next';
-    next.alt = '';
-    frame.append(next);
-    let done = false;
-    const finish = () => {
-      if (done) return; done = true;
-      const old = shot;
-      if (t !== ticket) { next.remove(); return; }
-      next.className = ''; next.id = 'shot'; next.alt = alt;
-      old.remove();
-      shot = next;
-    };
-    requestAnimationFrame(() => requestAnimationFrame(() => next.classList.add('on')));
-    next.addEventListener('transitionend', finish, { once: true });
-    setTimeout(finish, 700);
-  }
-  for (const b of document.querySelectorAll('.tuner button')) {
-    const warm = () => { new Image().src = b.dataset.theme ? srcFor(b.dataset.theme, mode) : srcFor(theme, b.dataset.view); };
-    b.addEventListener('pointerenter', warm);
-    b.addEventListener('focus', warm);
-    b.addEventListener('click', () => {
-      const group = b.dataset.theme ? '[data-theme]' : '[data-view]';
-      for (const o of document.querySelectorAll('.tuner button' + group)) o.setAttribute('aria-pressed', String(o === b));
-      if (b.dataset.theme) { theme = b.dataset.theme; label = b.textContent; } else { mode = b.dataset.view; }
-      show();
-    });
-  }
-
-  // Fade and rise on scroll, each time an element comes back into view. Without IntersectionObserver everything simply shows.
-  // Hero: reset its load animations while it is fully off screen, so they play again on return.
-  const byId = id => document.getElementById(id);
-  const themes = [...document.querySelectorAll('.tuner [data-theme]')];
-  const views = [...document.querySelectorAll('.tuner [data-view]')];
-  const viewer = byId('viewer');
-  const large = byId('large');
-  const accents = ['#4fc8c2','#f1d5ab','#a6a3ff','#ff995b','#f19aff','#b2c4da','#74ceff'];
-  themes.forEach((button,i) => button.style.setProperty('--chip', accents[i]));
-  function updateViewer() {
-    const i = themes.findIndex(b => b.dataset.theme === theme);
-    document.documentElement.style.setProperty('--accent', accents[i]);
-    byId('current').textContent = `${i+1}/7 · ${label} · ${mode}`;
-    byId('swap').textContent = mode === 'browse' ? 'Watch' : 'Browse';
-    large.src = srcFor(theme, mode);
-    large.alt = label + ' — ' + mode;
-  }
-  function step(delta) {
-    const i = themes.findIndex(b => b.dataset.theme === theme);
-    themes[(i + delta + themes.length) % themes.length].click();
-  }
-  byId('prev').onclick = () => step(-1);
-  byId('next').onclick = () => step(1);
-  byId('swap').onclick = () => views[mode === 'browse' ? 1 : 0].click();
-  byId('expand').onclick = frame.onclick = () => viewer.showModal();
-  byId('close').onclick = () => viewer.close();
-  byId('zoom').onclick = large.onclick = () => {
-    const active = large.parentElement.classList.toggle('zoom');
-    byId('zoom').textContent = active ? 'Fit' : 'Zoom in';
-  };
-  viewer.onkeydown = e => {
-    if (e.key === 'ArrowLeft') step(-1);
-    if (e.key === 'ArrowRight') step(1);
-  };
-  function copyButton(id, value) {
-    const button = byId(id), original = button.textContent;
-    let timer;
-    button.setAttribute('aria-live','polite');
-    button.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(value());
-        button.textContent = 'Copied';
-      } catch { window.prompt(original, value()); }
-      clearTimeout(timer);
-      timer = setTimeout(() => button.textContent = original, 1800);
-    };
-  }
-  copyButton('copy', () => byId('commands').textContent);
-  copyButton('share', () => {
-    const url = new URL(location.href);
-    url.search = new URLSearchParams({theme,view:mode});
-    url.hash = 'themes';
-    return url.href;
-  });
-  const params = new URLSearchParams(location.search);
-  themes.find(b => b.dataset.theme === params.get('theme'))?.click();
-  views.find(b => b.dataset.view === params.get('view'))?.click();
-  updateViewer();
-
-  const hero = document.querySelector('.hero');
-  if (hero && 'IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => hero.classList.toggle('rest', !e.isIntersecting), { threshold: 0 }).observe(hero);
-  }
-
-  const reveal = document.querySelectorAll('section h2, section .lead, .tuner, .screen, .table, #get .actions, .grid li');
-  if ('IntersectionObserver' in window) {
-    // Enter: add .in once the element is a little way into view, rising from the side it came in on.
-    const enter = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (!e.isIntersecting || e.target.classList.contains('in')) continue;
-        const fromTop = e.boundingClientRect.top < (e.rootBounds ? e.rootBounds.height : innerHeight) / 2;
-        e.target.style.setProperty('--rise', fromTop ? '-18px' : '18px');
-        e.target.classList.add('in');
-      }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    // Leave: drop .in only once the element is fully off screen, so it plays again next time.
-    const leave = new IntersectionObserver(entries => {
-      for (const e of entries) if (!e.isIntersecting) e.target.classList.remove('in');
-    }, { threshold: 0 });
-    reveal.forEach(el => {
-      if (el.matches('.grid li')) el.style.setProperty('--d', `${[...el.parentNode.children].indexOf(el) % 3 * 70}ms`);
-      el.classList.add('reveal');
-      enter.observe(el);
-      leave.observe(el);
-    });
-  }
-</script>
 </body>
 </html>
